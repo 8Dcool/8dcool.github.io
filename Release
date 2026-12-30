@@ -1,0 +1,18 @@
+Origin: 8DCool
+Label: 8DCool Repo
+Suite: stable
+Codename: stable
+Architectures: iphoneos-arm64
+Components: main
+Description: Rootless jailbreak tweaks by 8DCool
+Date: Wed, 30 Dec 2026 09:47:32 GMT
+MD5Sum:
+ e2262ac71231f9f84f8b704916eb0f5c 990 Packages
+ cb9abb57a243180f7beb1a9859cbcd8b 702 Packages.gz
+ 12ba26a10abbd561197e838ff52d7540 744 Packages.bz2
+ dafee52213f3b9c400d942810aea5fea 740 Packages.xz
+SHA256:
+ 10c7e70d98f8f01deb675d8248243e24c766eabc31dda4c2e01f410d0350a206 990 Packages
+ 5e374fda063411312e0c37d10eecf4f818ad58fe766315e5f9b7a08f1cb74d57 702 Packages.gz
+ 91db39b9f20c35a89c8df4e8525fd2b25ca803018d76e216625d070bb3093672 744 Packages.bz2
+ ee9b0d7bce503dc6a7fb43605d8b8ebe0d81dc19d81c4d30ebc2cf394421aa2c 740 Packages.xz
