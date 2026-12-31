@@ -1,0 +1,49 @@
+{
+ "id": "com.8dcool.blurtune",
+ "name": "BlurTune",
+ "version": "0.1.0",
+ "author": "8DCool",
+ "section": "Tweaks",
+ "description": "分别调节多任务切换和控制中心的背景模糊强度。Adjust App Switcher and Control Center background blur independently.",
+ "prefs": [
+  {
+   "kind": "note",
+   "title": "100% 为系统原效果，0% 为最弱。收起再打开生效。100% = stock. Reopen the panel to apply."
+  },
+  {
+   "kind": "switch",
+   "key": "switcherOn",
+   "title": "多任务切换 / App Switcher",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "switcher",
+   "title": "多任务模糊 / Blur %",
+   "min": 0,
+   "max": 100,
+   "step": 1,
+   "default": 50
+  },
+  {
+   "kind": "switch",
+   "key": "controlOn",
+   "title": "控制中心 / Control Center",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "control",
+   "title": "控制中心模糊 / Blur %",
+   "min": 0,
+   "max": 100,
+   "step": 1,
+   "default": 65
+  },
+  {
+   "kind": "note",
+   "title": "控制中心背景变淡时，文字对比度可能降低。Lower values can reduce contrast."
+  }
+ ],
+ "script": "// BlurTune 0.1.0 — JinSB. Scale system animation values, never stack effects.\n(() => {\n  let active = true;\n  let switcher = 1, control = 1;\n  function read(key) {\n    if (!active || !pref(key + 'On')) return 1;\n    const raw = pref(key);\n    if (raw == null || raw === '' || typeof raw === 'boolean') return 1;\n    const value = Number(raw);\n    return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) / 100 : 1;\n  }\n  function refresh() {\n    switcher = read('switcher');\n    control = read('control');\n  }\n  function scale(value, ratio) {\n    // Preserve unexpected values, including special negative sentinels.\n    return Number.isFinite(value) && value > 0 && value <= 1 ? value * ratio : value;\n  }\n  function install(name, selector, fn) {\n    try { return !!cls(name) && !!hook(name, selector, fn); }\n    catch (_) { return false; }\n  }\n  refresh();\n  onPrefs(refresh);\n  onSwitch(on => { active = !!on; refresh(); });\n\n  // Only the app-switcher presentation modes, not Home, Lock Screen or app cards.\n  const deck = install('SBDeckSwitcherModifier', 'homeScreenBackdropBlurProgress',\n    (self, orig) => scale(orig(), switcher));\n  const grid = install('_SBGridFloorSwitcherModifier', 'homeScreenBackdropBlurProgress',\n    (self, orig) => scale(orig(), switcher));\n  if (!deck && !grid) log('BlurTune: no supported switcher background found');\n\n  // Scale the backdrop material's own weighting. Avoid changing control hit areas.\n  // Some devices load ControlCenterUIKit only on first presentation.\n  let installed = false;\n  function prepareControl() {\n    if (installed || !active) return;\n    installed = install('CCUIOverlayBackgroundView', 'setWeighting:', (view, orig, value) => {\n      const adjusted = scale(value, control);\n      return adjusted === value ? orig() : orig(adjusted);\n    });\n  }\n  prepareControl();\n  if (!installed) {\n    install('CCUIMainViewController', '_beginPresentationAnimated:interactive:', (self, orig) => {\n      prepareControl();\n      return orig();\n    });\n    after(3, () => {\n      prepareControl();\n      if (!installed) log('BlurTune: Control Center weighting unavailable. Open Control Center and re-enable the tweak.');\n    });\n  }\n})();\n"
+}

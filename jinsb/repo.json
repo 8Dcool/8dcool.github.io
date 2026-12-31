@@ -3,6 +3,16 @@
  "description": "JinSB 插件源 / JinSB tweaks by 8DCool",
  "packages": [
   {
+   "id": "com.8dcool.blurtune",
+   "name": "BlurTune",
+   "version": "0.1.0",
+   "author": "8DCool",
+   "section": "Tweaks",
+   "description": "分别调节多任务切换和控制中心的背景模糊强度。Adjust App Switcher and Control Center background blur independently.",
+   "file": "packages/com.8dcool.blurtune-0.1.0.json",
+   "sha256": "e2920ebae41afa3c2bd5fb6da78aedcfdbb64b6e6968c3c6b57a947c8e47af77"
+  },
+  {
    "id": "com.8dcool.shotsort.jinsb",
    "name": "ShotSort",
    "version": "0.1.0",
