@@ -1,0 +1,49 @@
+{
+ "id": "com.8dcool.blurtune",
+ "name": "BlurTune",
+ "version": "0.1.3",
+ "author": "8DCool",
+ "section": "Tweaks",
+ "description": "分别调节多任务切换和控制中心的背景效果。Adjust App Switcher and Control Center backdrop opacity independently.",
+ "prefs": [
+  {
+   "kind": "note",
+   "title": "100% 为系统原效果，0% 为最弱。收起再打开生效。100% = stock. Reopen the panel to apply."
+  },
+  {
+   "kind": "switch",
+   "key": "switcherOn",
+   "title": "多任务切换 / App Switcher",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "switcher",
+   "title": "多任务模糊 / Blur %",
+   "min": 0,
+   "max": 100,
+   "step": 1,
+   "default": 50
+  },
+  {
+   "kind": "switch",
+   "key": "controlOn",
+   "title": "控制中心 / Control Center",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "control",
+   "title": "背景可见度 / Background %",
+   "min": 0,
+   "max": 100,
+   "step": 1,
+   "default": 65
+  },
+  {
+   "kind": "note",
+   "title": "通过蒙版调整背景，保留系统触摸设置。Visual mask only."
+  }
+ ],
+ "script": "// BlurTune 0.1.3 — JinSB. Scale system animation values, never stack effects.\n(() => {\n  let active = true;\n  let switcher = 1, control = 1;\n  function read(key) {\n    if (!active || !pref(key + 'On')) return 1;\n    const raw = pref(key);\n    if (raw == null || raw === '' || typeof raw === 'boolean') return 1;\n    const value = Number(raw);\n    return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) / 100 : 1;\n  }\n  function refresh() {\n    switcher = read('switcher');\n    control = read('control');\n  }\n  function scale(value, ratio) {\n    // Preserve unexpected values, including special negative sentinels.\n    return Number.isFinite(value) && value > 0 && value <= 1 ? value * ratio : value;\n  }\n  function install(name, selector, fn) {\n    try { return !!cls(name) && !!hook(name, selector, fn); }\n    catch (_) { return false; }\n  }\n  refresh();\n\n  const prefix = 'BlurTune 0.1.3: ';\n  const seen = new Set();\n  function once(key, message) {\n    if (seen.has(key)) return;\n    seen.add(key);\n    log(prefix + message);\n  }\n  function progress(name, selector) {\n    return install(name, selector, (self, orig) => {\n      const value = orig();\n      const adjusted = scale(value, switcher);\n      if (adjusted !== value && !seen.has(name))\n        once(name, name + ' ' + value + ' -> ' + adjusted);\n      return adjusted;\n    });\n  }\n  const routed = progress('SBRoutingSwitcherModifier','switcherBackdropBlurProgress');\n  const deck = progress('SBDeckSwitcherModifier','homeScreenBackdropBlurProgress');\n  const grid = progress('_SBGridFloorSwitcherModifier','homeScreenBackdropBlurProgress');\n  if (!deck && !grid && !routed) log(prefix + 'no switcher callbacks');\n\n  // A separate mask supplies coverage, leaving the overlay's alpha, opacity,\n  // userInteractionEnabled and all of its child controls untouched.\n  let saved = null;\n  const equal = (a,b) => a === b || (!!a && !!b && a.isEqual_(b));\n  function restore() {\n    const old = saved;\n    saved = null;\n    if (!old) return;\n    try {\n      if (equal(old.view.maskView(), old.mask)) old.view.setMaskView_(null);\n    } catch (_) { once('restore', 'could not remove previous mask'); }\n  }\n  function apply(view) {\n    const bounds = view.bounds();\n    if (!bounds || !(bounds[2] > 0 && bounds[3] > 0)) return;\n    if (saved && !equal(view,saved.view)) restore();\n    const existing = view.maskView();\n    if (saved && !equal(existing,saved.mask)) saved = null;\n    if (!saved && (existing || view.layer().mask())) {\n      once('system','system mask present; left unchanged');\n      return;\n    }\n    const mask = saved ? saved.mask : cls('UIView').new();\n    mask.setFrame_(bounds);\n    mask.setAutoresizingMask_(18);\n    mask.setUserInteractionEnabled_(false);\n    mask.setBackgroundColor_(cls('UIColor').colorWithWhite_alpha_(0,control));\n    if (!saved) {\n      view.setMaskView_(mask);\n      saved = {view,mask};\n    }\n    if (equal(view.maskView(),mask))\n      once('applied','Control Center mask attached at ' + Math.round(control*100) + '%');\n    else once('ignored','system did not retain the mask');\n  }\n  function update(controller) {\n    if (!active || control === 1) { restore(); return; }\n    try {\n      const view = controller && controller.overlayBackgroundView();\n      if (view) return apply(view);\n      const list = views('CCUIOverlayBackgroundView');\n      if (list.length === 1) apply(list[0]);\n      else if (controller) once('missing','no unique overlay at presentation');\n    } catch (e) {\n      restore();\n      once('error','mask error: ' + String(e).slice(0,160));\n    }\n  }\n  function sync() {\n    seen.clear();\n    refresh();\n    log(prefix + \"switcher=\" + switcher + \" control=\" + control);\n    restore();\n    if (active && control !== 1) update(null);\n  }\n  onPrefs(sync);\n  onSwitch(on => { active = !!on; sync(); });\n\n  const cc = 'CCUIMainViewController';\n  let begin = false, end = false, dismissed = false;\n  function attach() {\n    if (!active || !cls(cc)) return;\n    const present = (self, orig) => {\n      const result = orig();\n      update(self);\n      return result;\n    };\n    if (!begin) begin = install(cc, '_beginPresentationAnimated:interactive:', present);\n    if (!end) end = install(cc, '_endPresentationWithUUID:', present);\n    if (!dismissed) dismissed = install(cc, '_endDismissalWithUUID:animated:', (self, orig) => {\n      const result = orig();\n      restore();\n      return result;\n    });\n  }\n  attach();\n  log(prefix + \"switcher=\" + switcher + \" control=\" + control + \" routing=\" + routed);\n  if (!begin && !end) after(3, () => {\n    attach();\n    if (active && !begin && !end) log('BlurTune 0.1.3: presentation callbacks unavailable');\n  });\n  update(null);\n})();\n"
+}
