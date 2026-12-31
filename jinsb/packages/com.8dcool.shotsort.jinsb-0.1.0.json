@@ -1,0 +1,21 @@
+{
+ "id": "com.8dcool.shotsort.jinsb",
+ "name": "ShotSort",
+ "version": "0.1.0",
+ "author": "8DCool",
+ "section": "Utilities",
+ "description": "按应用分类截图，需安装 ShotSort 助手，截图时会打开助手。Experimental screenshot sorting by app. Requires ShotSort Helper and opens it after capture.",
+ "prefs": [
+  {
+   "kind": "note",
+   "title": "先安装并打开助手，授权照片完整访问。Open ShotSort Helper first and grant full Photos access."
+  },
+  {
+   "kind": "switch",
+   "key": "openHelper",
+   "title": "截图后打开助手 / Open helper after capture",
+   "default": false
+  }
+ ],
+ "script": "// JinSB SpringBoard plug-in. Only the app display name and capture time are used.\n(() => {\n  let active = true;\n  let last = -Infinity;\n  onSwitch(value => { active = !!value; });\n  function currentName(capturer) {\n    const id = capturer._bundleIDForCurrentApplication();\n    if (!id || id === 'com.apple.springboard') return '主屏幕';\n    const controller = cls('SBApplicationController').sharedInstance();\n    const app = controller.applicationWithBundleIdentifier_(id);\n    return (app && app.displayName()) || id;\n  }\n  hook('SpringBoard', 'screenCapturer:didCaptureScreenshotsOfScreens:', (self, orig, capturer) => {\n    const now = Date.now();\n    let name = null;\n    try {\n      if (active && now - last > 250) name = currentName(capturer);\n    } catch (_) {\n      log('ShotSort: cannot determine the current app');\n    }\n    const result = orig();\n    if (typeof name === 'string' && name.length && name.length <= 128) {\n      last = now;\n      after(0.8, () => {\n        if (active) deliver(name, now);\n      });\n    }\n    return result;\n  });\n})();\n\nfunction deliver(name, timestamp) {\n  if (!pref('openHelper') || name === 'ShotSort Helper') return;\n  const link = 'shotsort8dcool://capture?time=' + timestamp + '&name=' + encodeURIComponent(name);\n  try {\n    const url = cls('NSURL').URLWithString_(link);\n    const app = cls('UIApplication').sharedApplication();\n    app.openURL_options_completionHandler_(url, {}, null);\n  } catch (_) {\n    log('ShotSort: unable to open helper');\n  }\n}\n"
+}

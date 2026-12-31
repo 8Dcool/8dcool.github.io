@@ -1,0 +1,16 @@
+{
+ "name": "8DCool · JinSB",
+ "description": "JinSB 插件源 / JinSB tweaks by 8DCool",
+ "packages": [
+  {
+   "id": "com.8dcool.shotsort.jinsb",
+   "name": "ShotSort",
+   "version": "0.1.0",
+   "author": "8DCool",
+   "section": "Utilities",
+   "description": "按应用分类截图，需安装 ShotSort 助手，截图时会打开助手。Experimental screenshot sorting by app. Requires ShotSort Helper and opens it after capture.",
+   "file": "packages/com.8dcool.shotsort.jinsb-0.1.0.json",
+   "sha256": "1c138f2502a4722f042b58130698ba3d35a4d13c1609ce5a28fc3af48a51d801"
+  }
+ ]
+}
