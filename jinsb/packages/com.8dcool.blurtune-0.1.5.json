@@ -1,0 +1,49 @@
+{
+ "id": "com.8dcool.blurtune",
+ "name": "BlurTune",
+ "version": "0.1.5",
+ "author": "8DCool",
+ "section": "Tweaks",
+ "description": "分别调节多任务切换和控制中心的背景效果。Adjust App Switcher and Control Center backdrop opacity independently.",
+ "prefs": [
+  {
+   "kind": "note",
+   "title": "100% 为系统原效果，0% 为最弱。收起再打开生效。100% = stock. Reopen the panel to apply."
+  },
+  {
+   "kind": "switch",
+   "key": "switcherOn",
+   "title": "多任务切换 / App Switcher",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "switcher",
+   "title": "松手后背景强度 / Settled %",
+   "min": 0,
+   "max": 100,
+   "step": 1,
+   "default": 50
+  },
+  {
+   "kind": "switch",
+   "key": "controlOn",
+   "title": "控制中心 / Control Center",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "control",
+   "title": "背景可见度 / Background %",
+   "min": 0,
+   "max": 100,
+   "step": 1,
+   "default": 65
+  },
+  {
+   "kind": "note",
+   "title": "通过蒙版调整背景，保留系统触摸设置。Visual mask only."
+  }
+ ],
+ "script": "// BlurTune 0.1.5 — JinSB. Scale system animation values, never stack effects.\n(() => {\n  let active = true;\n  let switcher = 1, control = 1;\n  function read(key) {\n    if (!active || !pref(key + 'On')) return 1;\n    const raw = pref(key);\n    if (raw == null || raw === '' || typeof raw === 'boolean') return 1;\n    const value = Number(raw);\n    return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) / 100 : 1;\n  }\n  function refresh() {\n    switcher = read('switcher');\n    control = read('control');\n  }\n  function install(name, selector, fn) {\n    try { return !!cls(name) && !!hook(name, selector, fn); }\n    catch (_) { return false; }\n  }\n  refresh();\n\n  const prefix = 'BlurTune 0.1.5: ';\n  const seen = new Set();\n  function once(key, message) {\n    if (seen.has(key)) return;\n    seen.add(key);\n    log(prefix + message);\n  }\n  // A separate mask supplies coverage, leaving the overlay's alpha, opacity,\n  // userInteractionEnabled and all of its child controls untouched.\n  let saved = null;\n  const equal = (a,b) => a === b || (!!a && !!b && a.isEqual_(b));\n  function restore() {\n    const old = saved;\n    saved = null;\n    if (!old) return;\n    try {\n      if (equal(old.view.maskView(), old.mask)) old.view.setMaskView_(null);\n    } catch (_) { once('restore', 'could not remove previous mask'); }\n  }\n  function apply(view) {\n    const bounds = view.bounds();\n    if (!bounds || !(bounds[2] > 0 && bounds[3] > 0)) return;\n    if (saved && !equal(view,saved.view)) restore();\n    const existing = view.maskView();\n    if (saved && !equal(existing,saved.mask)) saved = null;\n    if (!saved && (existing || view.layer().mask())) {\n      once('system','system mask present; left unchanged');\n      return;\n    }\n    const mask = saved ? saved.mask : cls('UIView').new();\n    mask.setFrame_(bounds);\n    mask.setAutoresizingMask_(18);\n    mask.setUserInteractionEnabled_(false);\n    mask.setBackgroundColor_(cls('UIColor').colorWithWhite_alpha_(0,control));\n    if (!saved) {\n      view.setMaskView_(mask);\n      saved = {view,mask};\n    }\n    if (equal(view.maskView(),mask))\n      once('applied','Control Center mask attached at ' + Math.round(control*100) + '%');\n    else once('ignored','system did not retain the mask');\n  }\n  // Do not modify SpringBoard's interpolated values or swap masks mid-gesture.\n  // Only animate the new mask, never the host's alpha or touch targets.\n  let switchMask = null;\n  let dragging = false;\n  let transitioning = false;\n  let generation = 0;\n  function clearSwitcher() {\n    const old = switchMask;\n    switchMask = null;\n    if (!old) return;\n    try {\n      if (equal(old.view.maskView(),old.mask)) old.view.setMaskView_(null);\n    } catch (_) { once('swRestore','switcher mask no longer available'); }\n  }\n  function stopSwitcher() {\n    generation++;\n    clearSwitcher();\n  }\n  function fadeMask(mask, from, to) {\n    const layer = mask.layer();\n    layer.setOpacity_(to);\n    try {\n      const animation = cls('CABasicAnimation').animationWithKeyPath_('opacity');\n      animation.setFromValue_(from);\n      animation.setToValue_(to);\n      animation.setDuration_(0.18);\n      layer.addAnimation_forKey_(animation,'BlurTune.fade');\n    } catch (_) { once('swFade','mask fade unavailable; using final value'); }\n  }\n  function applySwitcher(view) {\n    if (switchMask && equal(switchMask.view,view) && equal(view.maskView(),switchMask.mask)) {\n      if (switchMask.amount !== switcher) {\n        fadeMask(switchMask.mask,switchMask.amount,switcher);\n        switchMask.amount = switcher;\n      }\n      return;\n    }\n    clearSwitcher();\n    if (view.maskView() || view.layer().mask()) {\n      once('swSystem','switcher has existing mask; leaving it intact');\n      return;\n    }\n    const mask = cls('UIView').new();\n    mask.setFrame_(view.bounds());\n    mask.setAutoresizingMask_(18);\n    mask.setUserInteractionEnabled_(false);\n    mask.setBackgroundColor_(cls('UIColor').colorWithWhite_alpha_(0,1));\n    view.setMaskView_(mask);\n    switchMask = {view,mask,amount:switcher};\n    if (!equal(view.maskView(),mask)) {\n      clearSwitcher();\n      once('swIgnored','switcher rejected visual mask');\n      return;\n    }\n    fadeMask(mask,1,switcher);\n    once('swAttached','settled switcher mask at ' + Math.round(switcher*100) + '%');\n  }\n  function settle(delay = 0.04) {\n    const id = ++generation;\n    if (!active || switcher === 1 || dragging || transitioning) return;\n    function check(retry) {\n      if (id !== generation || !active || dragging || transitioning) return;\n      try {\n        const type = cls('SBMainSwitcherControllerCoordinator');\n        const coordinator = type && type.sharedInstanceIfExists();\n        if (!coordinator || !coordinator.isAnySwitcherVisible()) {\n          clearSwitcher();\n          return;\n        }\n        const candidates = views('SBHomeScreenBackdropView').filter(v =>\n          v.window() && !v.isHidden() && v.alpha() > 0 && v.bounds()[2] > 0 && v.bounds()[3] > 0);\n        if (candidates.length === 1) applySwitcher(candidates[0]);\n        else if (retry) after(0.1, () => check(false));\n        else once('swCount','visible switcher backdrops: ' + candidates.length);\n      } catch (e) {\n        clearSwitcher();\n        once('swError','switcher mask error: ' + String(e).slice(0,160));\n      }\n    }\n    after(delay, () => check(true));\n  }\n  const fluid = 'SBFluidSwitcherViewController';\n  const start = install(fluid,'handleFluidSwitcherGestureManager:didBeginGesture:',(self,orig) => {\n    dragging = true;\n    generation++;\n    return orig();\n  });\n  const finish = install(fluid,'handleFluidSwitcherGestureManager:didEndGesture:',(self,orig) => {\n    const result = orig();\n    dragging = false;\n    settle(0.12);\n    return result;\n  });\n  const entering = install(fluid,'layoutStateTransitionCoordinator:transitionDidBeginWithTransitionContext:',(self,orig) => {\n    transitioning = true;\n    generation++;\n    return orig();\n  });\n  const settled = install(fluid,'layoutStateTransitionCoordinator:transitionDidEndWithTransitionContext:',(self,orig) => {\n    const result = orig();\n    transitioning = false;\n    settle();\n    return result;\n  });\n  install(fluid,'viewDidDisappear:',(self,orig) => {\n    const result = orig();\n    dragging = transitioning = false;\n    stopSwitcher();\n    return result;\n  });\n  function update(controller) {\n    if (!active || control === 1) { restore(); return; }\n    try {\n      const view = controller && controller.overlayBackgroundView();\n      if (view) return apply(view);\n      const list = views('CCUIOverlayBackgroundView');\n      if (list.length === 1) apply(list[0]);\n      else if (controller) once('missing','no unique overlay at presentation');\n    } catch (e) {\n      restore();\n      once('error','mask error: ' + String(e).slice(0,160));\n    }\n  }\n  function sync() {\n    seen.clear();\n    const previous = switcher;\n    refresh();\n    if (!active || previous !== switcher) {\n      if (!active || switcher === 1) stopSwitcher();\n      else settle();\n    }\n    log(prefix + \"switcher=\" + switcher + \" control=\" + control);\n    restore();\n    if (active && control !== 1) update(null);\n  }\n  onPrefs(sync);\n  onSwitch(on => { active = !!on; dragging = transitioning = false; sync(); });\n\n  const cc = 'CCUIMainViewController';\n  let begin = false, end = false, dismissed = false;\n  function attach() {\n    if (!active || !cls(cc)) return;\n    const present = (self, orig) => {\n      const result = orig();\n      update(self);\n      return result;\n    };\n    if (!begin) begin = install(cc, '_beginPresentationAnimated:interactive:', present);\n    if (!end) end = install(cc, '_endPresentationWithUUID:', present);\n    if (!dismissed) dismissed = install(cc, '_endDismissalWithUUID:animated:', (self, orig) => {\n      const result = orig();\n      restore();\n      return result;\n    });\n  }\n  attach();\n  log(prefix + \"switcher=\" + switcher + \" control=\" + control + \" gesture=\" + (start && finish) + \" transition=\" + (entering && settled));\n  if (!begin && !end) after(3, () => {\n    attach();\n    if (active && !begin && !end) log('BlurTune 0.1.5: presentation callbacks unavailable');\n  });\n  update(null);\n})();\n"
+}
