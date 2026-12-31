@@ -1,0 +1,49 @@
+{
+ "id": "com.8dcool.blurtune",
+ "name": "BlurTune",
+ "version": "0.1.1",
+ "author": "8DCool",
+ "section": "Tweaks",
+ "description": "分别调节多任务切换和控制中心的背景效果。Adjust App Switcher and Control Center backdrop opacity independently.",
+ "prefs": [
+  {
+   "kind": "note",
+   "title": "100% 为系统原效果，0% 为最弱。收起再打开生效。100% = stock. Reopen the panel to apply."
+  },
+  {
+   "kind": "switch",
+   "key": "switcherOn",
+   "title": "多任务切换 / App Switcher",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "switcher",
+   "title": "多任务模糊 / Blur %",
+   "min": 0,
+   "max": 100,
+   "step": 1,
+   "default": 50
+  },
+  {
+   "kind": "switch",
+   "key": "controlOn",
+   "title": "控制中心 / Control Center",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "control",
+   "title": "背景可见度 / Background %",
+   "min": 0,
+   "max": 100,
+   "step": 1,
+   "default": 65
+  },
+  {
+   "kind": "note",
+   "title": "控制中心背景变淡时，文字对比度可能降低。Lower values can reduce contrast."
+  }
+ ],
+ "script": "// BlurTune 0.1.1 — JinSB. Scale system animation values, never stack effects.\n(() => {\n  let active = true;\n  let switcher = 1, control = 1;\n  function read(key) {\n    if (!active || !pref(key + 'On')) return 1;\n    const raw = pref(key);\n    if (raw == null || raw === '' || typeof raw === 'boolean') return 1;\n    const value = Number(raw);\n    return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) / 100 : 1;\n  }\n  function refresh() {\n    switcher = read('switcher');\n    control = read('control');\n  }\n  function scale(value, ratio) {\n    // Preserve unexpected values, including special negative sentinels.\n    return Number.isFinite(value) && value > 0 && value <= 1 ? value * ratio : value;\n  }\n  function install(name, selector, fn) {\n    try { return !!cls(name) && !!hook(name, selector, fn); }\n    catch (_) { return false; }\n  }\n  refresh();\n\n  // Only the app-switcher presentation modes, not Home, Lock Screen or app cards.\n  const deck = install('SBDeckSwitcherModifier', 'homeScreenBackdropBlurProgress',\n    (self, orig) => scale(orig(), switcher));\n  const grid = install('_SBGridFloorSwitcherModifier', 'homeScreenBackdropBlurProgress',\n    (self, orig) => scale(orig(), switcher));\n  if (!deck && !grid) log('BlurTune: no supported switcher background found');\n\n  // Only change the overlay background layer. Do not change controls or window alpha.\n  let saved = null;\n  let warned = false;\n  let reported = false;\n  const close = (a, b) => Math.abs(a - b) < 0.0001;\n  function restore() {\n    const old = saved;\n    saved = null;\n    if (!old) return;\n    try {\n      // Leave a newer system animation alone.\n      if (close(old.layer.opacity(), old.applied)) old.layer.setOpacity_(old.base);\n    } catch (_) { /* the old backdrop may already be gone */ }\n  }\n  function apply(view) {\n    if (!active || control === 1) { restore(); return; }\n    if (!view) return;\n    const layer = view.layer();\n    if (!layer) return;\n    if (saved && saved.layer !== layer && !saved.layer.isEqual_(layer)) restore();\n    const current = layer.opacity();\n    if (!Number.isFinite(current) || current < 0 || current > 1) return;\n    const base = saved && close(current, saved.applied) ? saved.base : current;\n    if (!base) return;\n    const applied = base * control;\n    if (!close(current, applied)) layer.setOpacity_(applied);\n    saved = {layer, base, applied};\n    if (!reported) {\n      reported = true;\n      log('BlurTune 0.1.1: Control Center background opacity ' + Math.round(layer.opacity()*100) + '%');\n    }\n  }\n  function update(controller) {\n    if (!active || control === 1) { restore(); return; }\n    try {\n      const view = controller && controller.overlayBackgroundView();\n      if (view) return apply(view);\n      const list = views('CCUIOverlayBackgroundView');\n      if (list.length === 1) apply(list[0]);\n    } catch (_) {\n      if (!warned) log('BlurTune 0.1.1: background layer unavailable');\n      warned = true;\n    }\n  }\n  function sync() {\n    refresh();\n    restore();\n    if (active && control !== 1) update(null);\n  }\n  onPrefs(sync);\n  onSwitch(on => { active = !!on; sync(); });\n\n  const cc = 'CCUIMainViewController';\n  let begin = false, end = false, dismissed = false;\n  function attach() {\n    if (!active || !cls(cc)) return;\n    const present = (self, orig) => {\n      const result = orig();\n      update(self);\n      return result;\n    };\n    if (!begin) begin = install(cc, '_beginPresentationAnimated:interactive:', present);\n    if (!end) end = install(cc, '_endPresentationWithUUID:', present);\n    if (!dismissed) dismissed = install(cc, '_endDismissalWithUUID:animated:', (self, orig) => {\n      const result = orig();\n      restore();\n      return result;\n    });\n  }\n  attach();\n  if (!begin && !end) after(3, () => {\n    attach();\n    if (active && !begin && !end) log('BlurTune 0.1.1: presentation callbacks unavailable');\n  });\n  update(null);\n})();\n"
+}
