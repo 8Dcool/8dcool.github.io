@@ -6,12 +6,12 @@
   {
    "id": "com.8dcool.blurtune",
    "name": "BlurTune",
-   "version": "0.1.18",
+   "version": "0.1.19",
    "author": "8DCool",
    "section": "Tweaks",
    "description": "分别调节多任务切换和控制中心的背景效果。Adjust App Switcher and Control Center backdrop opacity independently.",
-   "file": "packages/com.8dcool.blurtune-0.1.18.json",
-   "sha256": "029648d7b17a0be41f260e40dbfa657484504a8a16b47f8f984b8bfdf6e4f1da"
+   "file": "packages/com.8dcool.blurtune-0.1.19.json",
+   "sha256": "2b747dd6faad90ae77201b727875b49e47d2a4f661bcecd378eb3d3cbe2b63d7"
   }
  ]
 }
