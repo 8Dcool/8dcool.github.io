@@ -6,12 +6,12 @@
   {
    "id": "com.8dcool.blurtune",
    "name": "BlurTune",
-   "version": "0.1.26",
+   "version": "0.1.27",
    "author": "8DCool",
    "section": "Tweaks",
    "description": "调节应用切换器和控制中心背景，可分别保持前台 App 活跃。Customize both backdrops and optionally keep the foreground app active.",
-   "file": "packages/com.8dcool.blurtune-0.1.26.json",
-   "sha256": "aec0065e9f042131a33444b275961500278646abd06c78e1da1fd057db455784"
+   "file": "packages/com.8dcool.blurtune-0.1.27.json",
+   "sha256": "f3a913c99567f66a7b38c1f2d5baa99667d62905e5dbd63d7f6c6442367ac2a8"
   }
  ]
 }
