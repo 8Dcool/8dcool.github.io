@@ -11,7 +11,8 @@
    "section": "Tweaks",
    "description": "控制中心/任务中心背景透明度调节，保持应用活跃。Customize Control Center/App Switcher blur, keeping apps active.",
    "file": "packages/com.8dcool.blurtune-0.1.32.json",
-   "sha256": "93a10cdb7498961c921c2a9f495b5190133c7fae8a737525cecb81dddfee6e1a"
+   "sha256": "93a10cdb7498961c921c2a9f495b5190133c7fae8a737525cecb81dddfee6e1a",
+   "icon": "icons/com.8dcool.blurtune.png"
   }
  ]
 }
