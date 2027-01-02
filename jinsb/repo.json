@@ -13,6 +13,16 @@
    "file": "packages/com.8dcool.blurtune-0.1.32.json",
    "sha256": "93a10cdb7498961c921c2a9f495b5190133c7fae8a737525cecb81dddfee6e1a",
    "icon": "icons/com.8dcool.blurtune.png"
+  },
+  {
+   "id": "com.8dcool.lumacharge",
+   "name": "AirPower充电动画(AirPower Animation)",
+   "version": "0.1.26",
+   "author": "8DCool",
+   "section": "Tweaks",
+   "description": "AirPower充电动画(AirPower Charging Animation)",
+   "file": "packages/com.8dcool.lumacharge-0.1.26.json",
+   "sha256": "2e7385a29c395263f40e3c6c418f721c56829a81f6f56bec0c981b72b8a36fa6"
   }
  ]
 }
