@@ -6,12 +6,12 @@
   {
    "id": "com.8dcool.blurtune",
    "name": "BlurTune",
-   "version": "0.1.30",
+   "version": "0.1.31",
    "author": "8DCool",
    "section": "Tweaks",
-   "description": "调节应用切换器和控制中心背景，可选全局拦截失活原因写入。 / Adjust both backdrops and optionally block scene deactivation writes globally.",
-   "file": "packages/com.8dcool.blurtune-0.1.30.json",
-   "sha256": "a8c9800390c166329b250c17bb9cf1c5055a4344a93c08f9ad84fca9da25abbb"
+   "description": "调节应用切换器和控制中心背景，支持保持应用活跃。 / Adjust both backdrops and keep apps active.",
+   "file": "packages/com.8dcool.blurtune-0.1.31.json",
+   "sha256": "61625f98d90a830ea5d6225a4bec4825ec2748b13bb5345cac5d308e1e3e7410"
   }
  ]
 }
